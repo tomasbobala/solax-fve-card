@@ -2,6 +2,25 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.3.1-beta.1] – 2026-12-14
+
+### Changed / Zmenené
+
+- **Lower battery use on phones.** The card pauses all animations and skips redraws while it is off-screen
+  (scrolled away, another view, app in the background) and catches up with one redraw when it is visible again.
+  In Home Assistant a burst of sensor updates (SolaX sends dozens at once) now gives at most one redraw every
+  1.5 s instead of one per sensor. The flow diagram is rewritten only when its markup really changes; animation
+  speeds are rounded to 0.25 s steps so small power changes no longer restart the moving arrows. The sun glow
+  pulses only in opacity (animating its radius forced a relayout every frame). With the system setting
+  *Reduce motion* the flow is drawn static.
+  / **Menšia spotreba batérie na mobile.** Karta mimo obrazovky (odscrollovaná, iný pohľad, aplikácia na pozadí)
+  zastaví všetky animácie a neprekresľuje sa; keď je znova vidieť, raz sa prekreslí. Dávka zmien senzorov
+  (SolaX ich posiela desiatky naraz) v Home Assistante spôsobí najviac jedno prekreslenie za 1,5 s, nie jedno
+  za každý senzor. Schéma toku sa prepisuje len pri skutočnej zmene; rýchlosti animácií sú zaokrúhlené na
+  0,25 s, takže malé zmeny výkonu už nereštartujú pohyblivé šípky. Žiara slnka pulzuje len priehľadnosťou
+  (animácia polomeru vynucovala prepočet rozloženia v každom snímku). Pri systémovom nastavení *Obmedziť
+  pohyb* je tok nakreslený staticky.
+
 ## [1.3.0] – 2026-11-18
 
 ### Added / Pridané

@@ -1,4 +1,4 @@
-const CARD_VERSION = "1.3.0";
+const CARD_VERSION = "1.3.1-beta.1";
 const CARD_COLUMNS = ["auto", "1", "2", "3"];
 const CARD_AUTHOR = "Tomáš Bobaľa";
 
@@ -738,6 +738,17 @@ const SPEED_MULT = { slow: 1.6, normal: 1, fast: 0.55 };
 // At dawn and dusk the inverter flips between 0 W and ~60 W every few seconds, which made
 // the whole card grow and shrink by ~90 px again and again (the page jumped).
 const NIGHT_HOLD_MS = 10 * 60 * 1000;
+// 1.3.1: SolaX posiela desiatky senzorov v dávke – kartu prekreslíme najviac raz za UPDATE_MIN_MS
+const UPDATE_MIN_MS = 1500;
+// trvanie animácií zaokrúhlené na kroky, aby sa SVG neprepisovalo pri každom watte
+const quantDur = (v) => (Math.round(v * 4) / 4).toFixed(2);
+const reducedMotion = () => {
+  try {
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  } catch (e) {
+    return false;
+  }
+};
 
 function defaultLinks() {
   return [{ label: t("link_energy"), icon: "⚡", path: "/energy" }];
@@ -1311,11 +1322,87 @@ class SolaxFveCard extends HTMLElement {
     if (prevHass) {
       const relevantChanged = this._entityIds().some((id) => id && hass.states[id] !== prevHass.states[id]);
       if (!relevantChanged) {
-        this._renderStale();
+        if (!this._hidden) this._renderStale();
         return;
       }
     }
+    this._scheduleUpdate();
+  }
+
+  // ---- 1.3.1: battery saving -----------------------------------------------------
+  /** Prekreslenie: skrytá karta len označí "dirty", v HA najviac raz za UPDATE_MIN_MS. */
+  _scheduleUpdate() {
+    if (this._hidden) {
+      this._dirty = true;
+      return;
+    }
+    if (this._updTimer) return;
+    const gap = this._hass && this._hass.connection ? UPDATE_MIN_MS : 0;
+    const wait = gap - (Date.now() - (this._lastUpdate || 0));
+    if (wait <= 0) {
+      this._runUpdate();
+      return;
+    }
+    this._updTimer = setTimeout(() => {
+      this._updTimer = null;
+      if (!this._hass || !this._built || !this.isConnected) return;
+      if (this._hidden) this._dirty = true;
+      else this._runUpdate();
+    }, wait);
+  }
+
+  _runUpdate() {
+    this._lastUpdate = Date.now();
+    this._dirty = false;
     this._updateContent();
+  }
+
+  _observeVisibility() {
+    if (!this._io && typeof IntersectionObserver === "function") {
+      this._io = new IntersectionObserver(
+        (entries) => {
+          const e = entries[entries.length - 1];
+          this._inView = !!(e && e.isIntersecting);
+          this._applyVisibility();
+        },
+        { rootMargin: "120px" },
+      );
+      this._io.observe(this);
+    }
+    if (!this._visHandler) {
+      this._visHandler = () => this._applyVisibility();
+      document.addEventListener("visibilitychange", this._visHandler);
+    }
+  }
+
+  _unobserveVisibility() {
+    if (this._io) this._io.disconnect();
+    this._io = null;
+    this._inView = undefined;
+    if (this._visHandler) document.removeEventListener("visibilitychange", this._visHandler);
+    this._visHandler = null;
+  }
+
+  /** Karta mimo obrazovky alebo aplikácia na pozadí: animácie stoja, nič sa neprekresľuje. */
+  _applyVisibility() {
+    const hidden = !!document.hidden || this._inView === false;
+    if (hidden === !!this._hidden) return;
+    this._hidden = hidden;
+    const root = this.querySelector(".sf-root");
+    if (root) root.classList.toggle("sf-paused", hidden);
+    this._syncSmil();
+    if (!hidden && this._dirty && this._built && this._hass && this.isConnected) this._runUpdate();
+  }
+
+  _syncSmil() {
+    const pause = !!this._hidden || !!this._staleOn;
+    this.querySelectorAll("svg").forEach((svg) => {
+      try {
+        if (svg.pauseAnimations) pause ? svg.pauseAnimations() : svg.unpauseAnimations();
+      } catch (e) {
+        /* ignore */
+      }
+    });
   }
 
   getCardSize() {
@@ -1703,11 +1790,17 @@ class SolaxFveCard extends HTMLElement {
   // ---- 1.1.0: lifecycle, sections ----------------------------------------------
   connectedCallback() {
     this._startTicker();
+    this._observeVisibility();
   }
 
   disconnectedCallback() {
     clearInterval(this._ticker);
     this._ticker = null;
+    clearTimeout(this._updTimer);
+    this._updTimer = null;
+    clearTimeout(this._nightTimer);
+    this._unobserveVisibility();
+    this._hidden = false;
     if (this._infoShow) this._infoShow(false);
   }
 
@@ -1715,6 +1808,10 @@ class SolaxFveCard extends HTMLElement {
     if (this._ticker || !this._hass || !this._hass.connection || !this.isConnected) return;
     this._ticker = setInterval(() => {
       if (!this.isConnected || !this._built) return;
+      if (this._hidden) {
+        this._dirty = true;
+        return;
+      }
       this._renderStale();
       this._maybeLoadData();
     }, 30000);
@@ -1925,12 +2022,8 @@ class SolaxFveCard extends HTMLElement {
     const pill = this.querySelector(".sf-stale-pill");
     const banner = this.querySelector(".sf-stale-banner");
     root.classList.toggle("sf-stale", !!info);
-    const svg = this.querySelector(".sf-svg");
-    try {
-      if (svg && svg.pauseAnimations) info ? svg.pauseAnimations() : svg.unpauseAnimations();
-    } catch (e) {
-      /* ignore */
-    }
+    this._staleOn = !!info;
+    this._syncSmil();
     pill.classList.toggle("hidden", !info);
     banner.classList.toggle("hidden", !info);
     if (!info) return;
@@ -2729,7 +2822,7 @@ class SolaxFveCard extends HTMLElement {
       .sf-join { transition: opacity .4s ease; }
       .sf-root, .sf-root * { overflow-anchor: none; }
 
-      @keyframes sf-sun-pulse { 0%,100% { opacity: .2; r: 15; } 50% { opacity: .42; r: 18; } }
+      @keyframes sf-sun-pulse { 0%,100% { opacity: .2; } 50% { opacity: .42; } }
       .sf-sun-glow { animation: sf-sun-pulse 2.1s ease-in-out infinite; transform-origin: center; }
       @keyframes sf-led-blink { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
       .sf-led { animation: sf-led-blink 1.8s ease-in-out infinite; }
@@ -2873,6 +2966,7 @@ class SolaxFveCard extends HTMLElement {
       .sf-stale-banner { display: flex; gap: 10px; align-items: flex-start; background: rgba(229,115,60,.12); border: 1px solid rgba(229,115,60,.45); color: #e8865a; border-radius: 12px; padding: 10px 12px; font-size: .86rem; line-height: 1.35; }
       .sf-stale-banner b { color: #f0915a; }
       .sf-root.sf-stale .sf-diagram-wrap, .sf-root.sf-stale .sf-diag-summary { opacity: .42; filter: grayscale(.85); }
+      .sf-root.sf-paused, .sf-root.sf-paused * { animation-play-state: paused !important; }
       .sf-root.sf-stale .sf-flow, .sf-root.sf-stale .sf-arrow-move, .sf-root.sf-stale .sf-led, .sf-root.sf-stale .sf-sun-glow, .sf-root.sf-stale .sf-batt-blink, .sf-root.sf-stale .sf-batt-arrow { animation-play-state: paused; }
       .sf-fold-src { font-size: .78rem; font-weight: 600; letter-spacing: 0; opacity: .75; margin-left: auto; text-transform: none; }
       .sf-fold-src:empty { display: none; }
@@ -3044,14 +3138,14 @@ class SolaxFveCard extends HTMLElement {
     if (left <= 0) { this._night = want; this._nightSince = null; clearTimeout(this._nightTimer); return want; }
     // production may stay put (no state change), so check again when the hold is over
     clearTimeout(this._nightTimer);
-    this._nightTimer = setTimeout(() => { if (this._hass && this._built && this.isConnected) this._updateContent(); }, left + 50);
+    this._nightTimer = setTimeout(() => { if (this._hass && this._built && this.isConnected) this._scheduleUpdate(); }, left + 50);
     return this._night;
   }
 
   _renderDiagram(d) {
     const cfg = this._config;
     this._pathSeq = 0;
-    const animOn = this._show("animation");
+    const animOn = this._show("animation") && !reducedMotion();
     const speed = SPEED_MULT[cfg.animation_speed] || 1;
 
     const showBattery = this._show("battery") && !!this._e("battery_power");
@@ -3300,9 +3394,19 @@ class SolaxFveCard extends HTMLElement {
     if (!svg.querySelector(".sf-lines")) {
       svg.innerHTML = `${this._defs()}<g class="sf-lines"></g><g class="sf-img-layer"></g><g class="sf-nodes"></g>`;
     }
-    svg.querySelector(".sf-lines").innerHTML = lines.join("");
-    svg.querySelector(".sf-nodes").innerHTML = nodes.join("");
+    const linesEl = svg.querySelector(".sf-lines");
+    const nodesEl = svg.querySelector(".sf-nodes");
+    const linesHtml = lines.join("");
+    const nodesHtml = nodes.join("");
+    // nezmenené SVG neprepisujeme: šetrí to prekreslenie a animácie nezačínajú odznova
+    if (linesEl._sfHtml !== linesHtml) {
+      linesEl.innerHTML = linesHtml;
+      linesEl._sfHtml = linesHtml;
+    }
     this._syncImgLayer(svg, invPos, 132, 132);
+    if (nodesEl._sfHtml === nodesHtml) return;
+    nodesEl.innerHTML = nodesHtml;
+    nodesEl._sfHtml = nodesHtml;
     svg.querySelectorAll(".sf-box").forEach((el) => {
       const id = el.getAttribute("data-entity");
       const node = el.getAttribute("data-node");
@@ -3377,14 +3481,14 @@ class SolaxFveCard extends HTMLElement {
     let out = `<path id="${id}" class="sf-line ${active ? "active" : ""}" d="${d}"></path>`;
     if (animOn) {
       const dur = value != null ? clamp(4.6 - Math.log10(Math.abs(value) + 1) * 1.1, 1.1, 4.6) * speed : 2.6 * speed;
-      out += `<path class="sf-flow ${active ? "on fwd" : ""}" style="stroke:${color}; animation-duration:${dur.toFixed(2)}s;" d="${d}"></path>`;
+      out += `<path class="sf-flow ${active ? "on fwd" : ""}" style="stroke:${color}; animation-duration:${quantDur(dur)}s;" d="${d}"></path>`;
     }
     if (active && animOn) {
       const dur = (value != null ? clamp(7.4 - Math.log10(Math.abs(value) + 1) * 1.15, 3.0, 7.4) : 5.2) * speed;
       out +=
         `<g class="sf-arrow-move">` +
         `<polygon points="-7,-5.5 7,0 -7,5.5" fill="${color}"></polygon>` +
-        `<animateMotion dur="${dur.toFixed(2)}s" repeatCount="indefinite" rotate="auto" calcMode="linear">` +
+        `<animateMotion dur="${quantDur(dur)}s" repeatCount="indefinite" rotate="auto" calcMode="linear">` +
         `<mpath href="#${id}" xlink:href="#${id}"></mpath>` +
         `</animateMotion></g>`;
     } else if (active) {
@@ -3405,7 +3509,7 @@ class SolaxFveCard extends HTMLElement {
     let out = `<path class="sf-line ${active ? "active" : ""}" d="${d}"></path>`;
     if (animOn) {
       const dur = value != null ? clamp(4.6 - Math.log10(Math.abs(value) + 1) * 1.1, 1.1, 4.6) * speed : 2.6 * speed;
-      out += `<path class="sf-flow ${active ? "on fwd" : ""}" style="stroke:${color}; animation-duration:${dur.toFixed(2)}s;" d="${d}"></path>`;
+      out += `<path class="sf-flow ${active ? "on fwd" : ""}" style="stroke:${color}; animation-duration:${quantDur(dur)}s;" d="${d}"></path>`;
     }
     return out;
   }
@@ -3419,7 +3523,7 @@ class SolaxFveCard extends HTMLElement {
       out +=
         `<g class="sf-arrow-move">` +
         `<polygon points="-7,-5.5 7,0 -7,5.5" fill="${color}" stroke="rgba(0,0,0,.35)" stroke-width="0.8"></polygon>` +
-        `<animateMotion dur="${dur.toFixed(2)}s" begin="-${(phase * dur).toFixed(2)}s" repeatCount="indefinite" rotate="auto" calcMode="linear">` +
+        `<animateMotion dur="${quantDur(dur)}s" begin="-${(phase * +quantDur(dur)).toFixed(2)}s" repeatCount="indefinite" rotate="auto" calcMode="linear">` +
         `<mpath href="#${id}" xlink:href="#${id}"></mpath>` +
         `</animateMotion></g>`;
     } else {

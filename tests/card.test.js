@@ -565,7 +565,7 @@ test("? button opens an Info box with version and developer, Escape closes it", 
   btn.click();
   assert.ok(!pop.classList.contains("hidden"));
   const version = card.querySelector(".sf-info-ver").textContent;
-  assert.match(version, /^\d+\.\d+\.\d+$/);
+  assert.match(version, /^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/);
   assert.match(pop.textContent, new RegExp("Info\\s*Verzia\\s*" + version.replace(/\./g, "\\.") + "\\s*Vývojár\\s*Tomáš Bobaľa"));
   w.document.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape" }));
   assert.ok(pop.classList.contains("hidden"));
