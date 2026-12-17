@@ -1,4 +1,4 @@
-const CARD_VERSION = "1.4.0";
+const CARD_VERSION = "1.5.0";
 const CARD_COLUMNS = ["auto", "1", "2", "3"];
 const CARD_AUTHOR = "Tomáš Bobaľa";
 

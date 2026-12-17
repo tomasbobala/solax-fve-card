@@ -1,6 +1,6 @@
 {
   "name": "solax-fve-card",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "FVE Card – animated energy-flow card for Home Assistant (SolaX, Huawei, Fronius, GoodWe, Deye, SolarEdge, Sunways)",
   "main": "dist/solax-fve-card.js",
   "private": true,
