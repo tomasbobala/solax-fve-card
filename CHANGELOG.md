@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.4.0] – 2026-12-17
+
+### Added / Pridané
+
+- **Czech language (`cs`).** The whole card, the editor and device states are now translated into Czech. Home
+  Assistant set to Czech picks it automatically (until now Czech fell back to Slovak); it can also be forced per
+  card with `language: cs` (`cz` works too). Translation by @standacmiel (#5), checked and corrected.
+  / **Čeština (`cs`).** Celá karta, editor aj stavy zariadení sú preložené do češtiny. Pri Home Assistante
+  v češtine sa zvolí automaticky (doteraz sa čeština zobrazovala po slovensky); dá sa nastaviť aj pre kartu cez
+  `language: cs` (funguje aj `cz`). Preklad @standacmiel (#5), skontrolovaný a opravený.
+
+This release also contains everything from 1.3.1-beta.1 below. / Obsahuje aj všetko z 1.3.1-beta.1 nižšie.
+
 ## [1.3.1-beta.1] – 2026-12-14
 
 ### Changed / Zmenené

@@ -51,7 +51,7 @@ PV strings · inverter · battery with SOC control · grid & tariff · loads · 
 | 🏠 **Home & loads** | Big home node with total consumption and any number of loads (boiler, car, heating, A/C, …) drawn as line icons that light up when active. Lay them out in **one row, several rows or as tiles**; an **Other** tile shows the unmeasured rest. A/C icons switch between ❄️ and 🔥 by HVAC mode. |
 | 🚗 **Wallbox & EV** | Charging power bar, status, **GREEN · ECO · FAST · STOP / START** mode buttons, charging current slider, car SOC with target, range, time remaining and charge limit. Optional **second wallbox** with its own panel. |
 | ✨ **Animation** | Moving, pulsing arrows along each flow – speed follows the power. With tiles every load gets its own coloured arrow travelling from the house. |
-| 🌍 **Languages** | English and Slovak, picked automatically from Home Assistant (or forced per card). |
+| 🌍 **Languages** | English, Slovak and Czech, picked automatically from Home Assistant (or forced per card). |
 | 🛠️ **Visual editor** | Everything is configurable in the UI – no YAML needed. Entities of the `solax_modbus` integration are discovered automatically. |
 | 🌤️ **Forecast** | Forecast.Solar / Solcast: produced vs. forecast today, tomorrow, remaining, curve with real production. |
 | 📈 **Day profile** | Production, forecast, home consumption and battery SOC for today or yesterday, with **self‑sufficiency** and **self‑consumption** rings. |
@@ -120,7 +120,7 @@ All options are optional unless marked otherwise. Everything below can be set in
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `type` | string | **required** | `custom:solax-fve-card` |
-| `language` | string | `auto` | `auto` (from Home Assistant), `en` or `sk` |
+| `language` | string | `auto` | `auto` (from Home Assistant), `en`, `sk` or `cs` |
 | `title` | string | `Home energy` | Card title |
 | `title_icon` | string | `⚡` | Emoji in front of the title, empty string = none |
 | `links` | list | Energy button | Buttons in the header – see [Links](#links) |

@@ -114,6 +114,25 @@ test("language option overrides Home Assistant", () => {
   assert.match(card.innerHTML, /Energia domu/);
 });
 
+test("Czech: auto from Home Assistant, forced per card and legacy cz alias", () => {
+  const w = boot();
+  const hassCs = makeHass("cs");
+  const card = render(w, w.customElements.get("solax-fve-card").getStubConfig(hassCs), hassCs);
+  assert.match(card.innerHTML, /Energie domu/);
+  for (const code of ["cs", "cz"]) {
+    const w2 = boot();
+    const hass = makeHass("en");
+    const cfg = w2.customElements.get("solax-fve-card").getStubConfig(hass);
+    cfg.language = code;
+    const c2 = render(w2, cfg, hass);
+    assert.match(c2.innerHTML, /Energie domu/, code);
+  }
+  const w3 = boot();
+  const hassSk = makeHass("sk");
+  const c3 = render(w3, w3.customElements.get("solax-fve-card").getStubConfig(hassSk), hassSk);
+  assert.match(c3.innerHTML, /Energia domu/);
+});
+
 test("mode chips are ordered GREEN, ECO, FAST and followed by STOP", () => {
   const w = boot();
   const hass = makeHass("en");
@@ -217,6 +236,7 @@ test("editor renders in both languages", () => {
   for (const [lang, word] of [
     ["en", "Card title"],
     ["sk", "Názov karty"],
+    ["cs", "Název karty"],
   ]) {
     const w = boot();
     const ed = w.document.createElement("solax-fve-card-editor");

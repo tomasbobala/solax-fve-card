@@ -51,7 +51,7 @@ FV stringy · menič · batéria s ovládaním SOC · sieť a tarifa · záťaž
 | 🏠 **Dom a záťaže** | Veľký uzol domu s celkovou spotrebou a ľubovoľný počet záťaží (bojler, auto, kúrenie, klíma …) ako čiarové ikony, ktoré sa rozsvietia, keď berú prúd. Rozloženie **v jednom rade, vo viacerých radoch alebo ako dlaždice**; dlaždica **Ostatné** ukáže nemeranú spotrebu. Klíma prepína ❄️ / 🔥 podľa režimu. |
 | 🚗 **Wallbox a auto** | Pruh nabíjacieho výkonu, stav, tlačidlá **GREEN · ECO · FAST · STOP / START**, posuvník prúdu, batéria auta s cieľom, dojazd, zostávajúci čas a limit nabíjania. Voliteľný **druhý wallbox** s vlastným panelom. |
 | ✨ **Animácia** | Putujúce pulzujúce šípky po každom toku – rýchlosť podľa výkonu. Pri dlaždiciach má každá záťaž vlastnú farebnú šípku, ktorá ide od domu. |
-| 🌍 **Jazyky** | Angličtina a slovenčina, automaticky podľa Home Assistant (alebo nastavené pre kartu). |
+| 🌍 **Jazyky** | Angličtina, slovenčina a čeština, automaticky podľa Home Assistant (alebo nastavené pre kartu). |
 | 🛠️ **Vizuálny editor** | Všetko sa nastavuje v UI – YAML netreba. Entity integrácie `solax_modbus` sa nájdu automaticky. |
 | 🌤️ **Predpoveď** | Forecast.Solar / Solcast: vyrobené oproti predpovedi, zajtrajšok, koľko zostáva, krivka so skutočnou výrobou. |
 | 📈 **Priebeh dňa** | Výroba, predpoveď, spotreba domu a SOC batérie za dnešok alebo včerajšok, krúžky **sebestačnosti** a **vlastnej spotreby**. |
@@ -121,7 +121,7 @@ Všetky voľby sú nepovinné, pokiaľ nie je uvedené inak, a všetky sa dajú 
 | Voľba | Typ | Predvolené | Popis |
 |---|---|---|---|
 | `type` | text | **povinné** | `custom:solax-fve-card` |
-| `language` | text | `auto` | `auto` (podľa Home Assistant), `en` alebo `sk` |
+| `language` | text | `auto` | `auto` (podľa Home Assistant), `en`, `sk` alebo `cs` |
 | `title` | text | `Energia domu` | Nadpis karty |
 | `title_icon` | text | `⚡` | Emoji pred nadpisom, prázdne = bez ikony |
 | `links` | zoznam | tlačidlo Energie | Tlačidlá v hlavičke – pozri [Tlačidlá](#tlačidlá) |
